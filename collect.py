@@ -39,12 +39,21 @@ def step(s,rows,cursor):
     day=s['day']
     path=Path('public',day+'.json')
     posts={p['id']:p for p in json.loads(path.read_text())} if path.exists() else {}
+    page=s.get('page',0)+1
+    if page==1:
+        print(f"UTC day {day}" + (" (continued)" if s.get('cursor') else ""),flush=True)
+    in_day=0
     for row in rows:
+        stamp=(row.get('content') or row).get('createdAt')
+        if stamp and datetime.fromisoformat(stamp.replace('Z','+00:00')).astimezone(timezone.utc).date().isoformat()==day:
+            in_day+=1
         p=normalize(row)
         if p and datetime.fromtimestamp(p['at'],timezone.utc).date().isoformat()==day: posts[p['id']]=p
     write(path,list(posts.values()))
     s['counts'][day]=len(posts)
     if cursor and cursor==s.get('cursor'): raise ValueError('repeated cursor')
+    print(f"hyperliquid page {page} rows {len(rows)} in UTC day {in_day} has next {str(bool(cursor)).lower()}",flush=True)
+    s['page']=page if cursor else 0
     s['cursor']=cursor or ''
     if not cursor:
         if day=='2026-12-27':s['status']='complete'
@@ -61,6 +70,8 @@ if __name__=='__main__':
     if remaining<1:
         s['status']='balance';flush(s);sys.exit()
     s['status']='running'
+    failures=0
+    print(f"Resume UTC {s['day']} · used {s['used']}",flush=True)
     for i in range(min(200,remaining)):
         start=int(datetime.fromisoformat(s['day']).replace(tzinfo=timezone.utc).timestamp())
         params=dict(query=f'{QUERY} since_time:{start} until_time:{start+86400}',type='Latest')
@@ -70,12 +81,18 @@ if __name__=='__main__':
             r=api('search',**params)
             step(s,r['data'],r['pagination']['nextCursor'])
         except urllib.error.HTTPError as e:
+            if e.code in (500,502,503,504) and failures<3:
+                delay=15*(2**failures)
+                failures+=1
+                print(f"HTTP {e.code}, retry same cursor in {delay}s",flush=True)
+                time.sleep(delay)
+                continue
             if e.code==402:s['status']='balance'
             elif e.code==429:s['status']='rate'
             else: raise
             break
         finally:
             flush(s)
-            print(s["day"],s["used"],sum(s["counts"].values()),s["status"],flush=True)
+        failures=0
         if s['status']!='running':break
         time.sleep(7)
