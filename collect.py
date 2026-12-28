@@ -55,14 +55,13 @@ def flush(s):
     write(FILE,{k:v for k,v in s.items() if k!='cursor'})
 if __name__=='__main__':
     s=json.loads(STATE.read_text())
-    if s['status'] in ('complete','limit'):sys.exit()
+    if s['status'] =='complete':sys.exit()
     if not os.getenv('TWEETAPI_API_KEY'):sys.exit('Missing repository secret TWEETAPI_API_KEY')
-    if api('account/usage')['data']['availableUnits']<1:
+    remaining=int(api('account/usage')['data']['availableUnits'])
+    if remaining<1:
         s['status']='balance';flush(s);sys.exit()
     s['status']='running'
-    for i in range(200):
-        if s['used']>=50000:
-            s['status']='limit';flush(s);break
+    for i in range(min(200,remaining)):
         start=int(datetime.fromisoformat(s['day']).replace(tzinfo=timezone.utc).timestamp())
         params=dict(query=f'{QUERY} since_time:{start} until_time:{start+86400}',type='Latest')
         if s['cursor']:params['cursor']=s['cursor']
@@ -76,7 +75,6 @@ if __name__=='__main__':
             else: raise
             break
         finally:
-            if s['used']>=50000 and s['status']=='running':s['status']='limit'
             flush(s)
             print(s["day"],s["used"],sum(s["counts"].values()),s["status"],flush=True)
         if s['status']!='running':break
