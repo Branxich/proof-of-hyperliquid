@@ -6,4 +6,4 @@ Search terms: @HyperliquidX, Hyperliquid, $HYPE, HyperEVM, HyperCore, Hyperliqui
 
 One original post or quote counts once overall and once per matching term. Replies, reposts and promoted placements are excluded. No unrelated topic exclusions. HIP-3 and HIP-4 may have unrelated matches. Views are not unique reach.
 
-Run python3 collect.py with TWEETAPI_API_KEY or use GitHub Actions. Serve public/ over HTTP. Select GitHub Actions as Pages source. The initial pass samples one Latest page per UTC day. This is a sample, not a census. The collection stops after the 361 days have been sampled. Full pagination needs a separate quota decision. Only public identifiers and counters are saved.
+Run python3 collect.py with TWEETAPI_API_KEY or use GitHub Actions. Select GitHub Actions as Pages source. Each job resumes from state.json, scans up to 200 search pages per run and persists the cursor. Days advance only after pagination ends. No cumulative request cap. The archive stops after December 27 UTC or pauses on depleted balance. Search coverage depends on X indexing.
