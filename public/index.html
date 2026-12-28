@@ -1,0 +1,64 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Proof of Hyperliquid</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#061415;color:#ecfffb;font:15px system-ui;font-variant-numeric:tabular-nums}main{width:min(1130px,92%);margin:auto}header,nav,section,summary,article{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{padding:23px 0;border-bottom:1px solid #223738;font-size:18px;font-weight:700}small,p,details,time{color:#94b2b0;font-size:13px;font-weight:400}header small,nav input,article a:last-child{margin-left:auto}a,em{color:#73fcdc;font-style:normal;text-decoration:none}a:hover{text-decoration:underline}h1{font-size:clamp(36px,5vw,68px);letter-spacing:-.058em;line-height:1.08;margin:0 0 16px}aside{padding:54px 0 32px;position:relative;isolation:isolate}aside:after{content:"";position:absolute;inset:0 0 0 58%;z-index:-1;background:repeating-radial-gradient(ellipse at 65% 120%,transparent 0 10px,#63ffda66 11px,transparent 12px 17px);mask-image:linear-gradient(100deg,transparent,#000 70%,transparent)}aside p{font-size:16px}button,input,select{border:1px solid #284443;padding:10px 14px;background:#0f2426;color:#b4cecc;border-radius:10px;font:inherit;cursor:pointer}button.active,button:hover{background:#75f8db;color:#05221e}section{margin:24px 0;display:grid;grid-template-columns:repeat(3,1fr)}section div{padding:21px;border:1px solid #253e3e;background:linear-gradient(115deg,#112c2c,#0c2022);border-radius:14px}b{display:block;font-size:clamp(19px,2.5vw,31px);letter-spacing:-.04em;margin-top:6px}h2{letter-spacing:-1px}input{width:180px}.scroll{overflow:auto;border:1px solid #253e3e;border-radius:15px}table{border-collapse:collapse;width:100%;white-space:nowrap}td,th{padding:17px 14px;text-align:right;border-bottom:1px solid #203536}th{background:#102628;color:#aac4c2;font-size:13px;cursor:pointer}td:nth-child(2),th:nth-child(2){text-align:left;position:sticky;left:0;background:#0c2021}td:first-child{color:#87aaa6}tr:hover td{background:#123031}td button{padding:5px 9px;color:#77fcdc}details{padding:25px 0 50px;line-height:1.7}summary{cursor:pointer;color:#71eacb}dialog{background:#102628;color:white;border:1px solid #375450;width:min(640px,94%);border-radius:18px;padding:23px}dialog::backdrop{background:#000a}article{padding:20px 0;border-top:1px solid #39504f}article small{width:100%}#close{float:right}#more{margin:15px auto}#more:not([hidden]){display:block}@media(max-width:700px){section{grid-template-columns:1fr 1fr;gap:8px}section div{padding:14px}header small,nav input{margin:0;width:100%}button,select{font-size:13px;padding:9px}nav{gap:6px}aside{padding:32px 0 16px}aside:after{opacity:.35}td,th{padding:13px 10px}}
+</style>
+<main><header><svg width="38" height="32" viewBox="0 0 38 32" fill="#73fcdc"><path d="M1 16C1 2 11-2 17 9S27 20 30 8Q36-2 37 16C37 30 27 34 21 23S11 12 8 24Q2 34 1 16"/></svg>Proof of Hyperliquid<small id=stamp>Loading X sample…</small></header>
+<aside><h1>Proof of <em>Hyperliquid</em></h1><p>Who’s talking about Hyperliquid and $HYPE on 𝕏?</p></aside>
+<nav id=topics><button class=active>All</button><button>@HyperliquidX</button><button>Hyperliquid</button><button>$HYPE</button><button>HyperEVM</button><button>HyperCore</button><button>Hyperliquid L1</button><button>HIP-4</button><button>HIP-3</button><button>Hyper Foundation</button><button>Hyperliquid Policy Center</button></nav><p>01 Jan – 27 Dec 2026 · UTC · Partial archive, oldest days first</p><section id=stats></section>
+<nav><h2>Author leaderboard</h2><input id=q placeholder="Find @username" aria-label="Find author"></nav>
+<p id=note>Sampled posts · Select an author to inspect individual posts.</p>
+<div class=scroll><table><thead id=head></thead><tbody id=rows></tbody></table></div><button id=more hidden>Show more ↓</button>
+<details><summary>How rankings work</summary>Sequential X search, one day at a time. The last day may be incomplete. Each original post or quote matching Hyperliquid or $HYPE counts once overall. Replies, reposts, paid placements flagged by the API are excluded. UTC publication dates. Counts are cumulative at the last check for each post. Views exclude missing values and may include repeat viewers. Interactions combine likes, replies, reposts and quotes. Click a column to sort. Search filters the ranking, keeping topic totals unchanged. Independent project, unaffiliated with Hyperliquid.</details></main>
+<dialog id=modal><button id=close aria-label="Close">×</button><div id=detail></div></dialog>
+<script>
+const $=id=>document.getElementById(id),fmt=n=>n==null?'—':n.toLocaleString('en-US'),date=t=>new Date(t*1000).toISOString().slice(0,16).replace('T',' ')+' UTC'
+const fields=['posts','views','likes','replies','reposts','quotes','interactions']
+let db,topic='All',key='posts',dir=-1,limit=50,authors=[]
+function aggregate(posts,filter,cutoff){
+ const groups=new Map()
+ for(const p of posts){
+  if(p.at<cutoff||filter!=='All'&&!p.tags.includes(filter))continue
+  if(!groups.has(p.uid))groups.set(p.uid,{user:p.user,list:[],posts:0,views:null,likes:0,replies:0,reposts:0,quotes:0,interactions:0})
+  const a=groups.get(p.uid);a.list.push(p);a.posts++
+  for(const k of fields.slice(1,6))if(p[k]!=null)a[k]+=p[k]
+  a.interactions+=p.likes+p.replies+p.reposts+p.quotes
+ }
+ return [...groups.values()]
+}
+function render(){
+ if(!db)return
+ authors=aggregate(db.posts,topic,1767225600)
+ authors.sort((a,b)=>Number(a[key]==null)-Number(b[key]==null)||dir*(a[key]-b[key])||b.interactions-a.interactions||a.user.localeCompare(b.user))
+ const sum=k=>authors.reduce((s,a)=>s+a[k],0)
+ $('stats').innerHTML=Object.entries({'Authors':authors.length,'Posts':sum('posts'),'Impressions':authors.some(a=>a.views!=null)?sum('views'):null,'Likes':sum('likes'),'Reposts':sum('reposts'),'Quotes':sum('quotes')}).map(([k,n])=>'<div><small>'+k+'</small><b>'+fmt(n)+'</b></div>').join('')
+ $('head').innerHTML='<tr><th>#</th><th>Author</th>'+fields.map(k=>'<th data-key="'+k+'">'+k[0].toUpperCase()+k.slice(1)+(key===k?(dir<0?' ↓':' ↑'):'')+'</th>').join('')+'</tr>'
+ const results=authors.map((a,i)=>({a,i})).filter(({a})=>a.user.toLowerCase().includes($('q').value.toLowerCase().replace(/^@/,'')))
+ $('rows').innerHTML=results.slice(0,limit).map(({a,i})=>'<tr><td>'+(i+1)+'</td><td><button data-id="'+i+'">@'+a.user+'</button></td>'+fields.map(k=>'<td>'+fmt(a[k])+'</td>').join('')+'</tr>').join('')||'<tr><td colspan=9 style="text-align:center">No matching authors in this sample</td></tr>'
+ $('more').hidden=results.length<=limit
+}
+$('rows').onclick=e=>{
+ if(e.target.dataset.id==null)return
+ let a=authors[e.target.dataset.id]
+ $('detail').innerHTML='<h2><a target=_blank rel=noopener href="https://x.com/'+a.user+'">@'+a.user+' ↗</a></h2>'+a.list.map(p=>'<article><time>'+date(p.at)+'</time>'+p.tags.join(' · ')+'<a target=_blank rel=noopener href="https://x.com/i/status/'+p.id+'">Post ↗</a><small>'+fields.slice(1,6).map(k=>fmt(p[k])+' '+k).join(' · ')+'</small><small>Checked '+date(p.checked)+'</small></article>').join('')
+ $('modal').showModal()
+}
+$('close').onclick=()=>$('modal').close()
+$('head').onclick=e=>{let k=e.target.dataset.key;if(k){dir=k===key?-dir:-1;key=k;render()}}
+$('topics').onclick=e=>{if(e.target.tagName==='BUTTON'){document.querySelector('.active').classList.remove('active');e.target.classList.add('active');topic=e.target.textContent;limit=50;render()}}
+$('q').oninput=()=>{limit=50;render()}
+$('more').onclick=()=>{limit+=50;render()}
+async function load(){
+ try{let r=await fetch('posts.json',{cache:'no-store'});let data=await r.json()
+ if(db&&db.at===data.at)return
+ data.posts=[]
+ for(let day of Object.keys(data.counts)){
+ if(!/^2026-\d\d-\d\d$/.test(day))throw Error()
+ let part=await (await fetch(day+'.json?v='+data.counts[day])).json()
+ for(let p of part)data.posts.push(p)
+ }
+ if(!data.posts.every(p=>/^[a-z0-9_]{1,15}$/i.test(p.user)&&/^\d+$/.test(p.id)&&p.tags.every(t=>["@HyperliquidX", "Hyperliquid", "$HYPE", "HyperEVM", "HyperCore", "Hyperliquid L1", "HIP-4", "HIP-3", "Hyper Foundation", "Hyperliquid Policy Center"].includes(t))))throw Error()
+ db=data;$('stamp').textContent=db.status+' · '+db.day+' · '+db.used+' searches · '+date(db.at);render()
+ }catch{$('stamp').textContent='X update unavailable'+(db?' · showing '+date(db.at):'')}
+}
+load();setInterval(load,300000)
+</script></html>
