@@ -19,6 +19,7 @@ jobs:
         with:
           ref: main
       - id: collect
+        if: github.event_name != 'push' || !startsWith(github.event.head_commit.message, '[pages-only]')
         continue-on-error: true
         env:
           TWEETAPI_API_KEY: ${{ secrets.TWEETAPI_API_KEY }}
@@ -30,6 +31,8 @@ jobs:
           git add public state.json
           git diff --cached --quiet || (git commit -m 'Refresh X leaderboard' && git push origin HEAD:main)
           exit "$result"
+      - name: Build combined leaderboard
+        run: python3 build.py
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
