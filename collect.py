@@ -88,7 +88,18 @@ if __name__=='__main__':
                 time.sleep(delay)
                 continue
             if e.code==402:s['status']='balance'
-            elif e.code==429:s['status']='rate'
+            elif e.code==429:
+                s['status']='rate'
+                wait=e.headers.get('Retry-After') or '60'
+                if wait.isdigit() and int(wait)<=120 and failures<1 and i+1<min(200,remaining):
+                    delay=max(60,int(wait))
+                    print(f"HTTP 429: waiting {delay}s before resuming same cursor",flush=True)
+                    flush(s)
+                    time.sleep(delay)
+                    failures+=1
+                    s['status']='running'
+                    continue
+                print("HTTP 429: paused with cursor saved",flush=True)
             else: raise
             break
         finally:
