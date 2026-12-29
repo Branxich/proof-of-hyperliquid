@@ -72,7 +72,9 @@ if __name__=='__main__':
     s['status']='running'
     failures=0
     print(f"Resume UTC {s['day']} · used {s['used']}",flush=True)
-    for i in range(min(200,remaining)):
+    deadline=time.monotonic()+10800
+    for i in range(min(1500,remaining)):
+        if time.monotonic() >= deadline: break
         start=int(datetime.fromisoformat(s['day']).replace(tzinfo=timezone.utc).timestamp())
         params=dict(query=f'{QUERY} since_time:{start} until_time:{start+86400}',type='Latest')
         if s['cursor']:params['cursor']=s['cursor']
@@ -91,7 +93,7 @@ if __name__=='__main__':
             elif e.code==429:
                 s['status']='rate'
                 wait=e.headers.get('Retry-After') or '60'
-                if wait.isdigit() and int(wait)<=120 and failures<1 and i+1<min(200,remaining):
+                if wait.isdigit() and int(wait)<=120 and failures<1 and i+1<min(1500,remaining):
                     delay=max(60,int(wait))
                     print(f"HTTP 429: waiting {delay}s before resuming same cursor",flush=True)
                     flush(s)
