@@ -25,10 +25,12 @@ for day,count in sorted(state['counts'].items()):
 def dump(x):return json.dumps(x,separators=(',',':')).replace('<',r'\u003c')
 (root/'authors').mkdir(exist_ok=True)
 for bucket,group in buckets.items():
-    for posts in group.values():posts.sort(key=lambda p:-p['at'])
+    for posts in group.values():
+        posts.sort(key=lambda p:(p['views'] if p['views'] is not None else -1,p['likes'],p['at']),reverse=True)
+        del posts[10:]
     (root/'authors'/f'{bucket}.json').write_text(dump(group))
 assert groups and len(seen)==sum(state['counts'].values())
 stamp=datetime.datetime.fromtimestamp(state['at'],datetime.timezone.utc).strftime('%d %b %Y %H:%M')
-html=Path('leaderboard.html').read_text().replace('__DAY__',state['day']).replace('__STATUS__','Archive complete' if state['status']=='complete' else 'Last day partially collected').replace('__TIME__',stamp).replace('__VERSION__',str(state['at'])).replace('__AUTHORS__',dump(list(groups.values())))
+html=Path('leaderboard.html').read_text().replace('inspect individual posts','see their top 10 posts by impressions').replace('</a></h2>', '</a></h2><p>Top 10 posts by impressions</p>').replace('__DAY__',state['day']).replace('__STATUS__','Archive complete' if state['status']=='complete' else 'Last day partially collected').replace('__TIME__',stamp).replace('__VERSION__',str(state['at'])).replace('__AUTHORS__',dump(list(groups.values())))
 (root/'index.html').write_text(html)
 print(len(groups),'authors',len(seen),'posts')
