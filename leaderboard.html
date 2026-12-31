@@ -160,9 +160,9 @@ body:has(dialog[open]){overflow:hidden}
  .posts a{grid-template-columns:20px 1fr auto;gap:10px}.posts a>span:last-child{display:none}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}#modal[open]{animation:none}.avatar,.year i:before{transition:none}}
-</style>
+.site .credit{margin-left:auto;width:auto;text-align:right;white-space:nowrap}.credit a:hover{text-decoration:underline}#stamp{display:inline-block}</style>
 
-<div class=wrap><header class=site><svg viewBox="0 18 144 108" role=img aria-label="Hyperliquid logo"><path fill="#97FCE4" d="M144 71.6991C144 119.306 114.866 134.582 99.5156 120.98C86.8804 109.889 83.1211 86.4521 64.116 84.0456C39.9942 81.0113 37.9057 113.133 22.0334 113.133C3.5504 113.133 0 86.2428 0 72.4315C0 58.3063 3.96809 39.0542 19.736 39.0542C38.1146 39.0542 39.1588 66.5722 62.132 65.1073C85.0007 63.5379 85.4184 34.8689 100.247 22.6271C113.195 12.0593 144 23.4641 144 71.6991Z"/></svg><span>Proof of Hyperliquid</span><small id=stamp>Updated __TIME__ UTC</small></header></div>
+<div class=wrap><header class=site><svg viewBox="0 18 144 108" role=img aria-label="Hyperliquid logo"><path fill="#97FCE4" d="M144 71.6991C144 119.306 114.866 134.582 99.5156 120.98C86.8804 109.889 83.1211 86.4521 64.116 84.0456C39.9942 81.0113 37.9057 113.133 22.0334 113.133C3.5504 113.133 0 86.2428 0 72.4315C0 58.3063 3.96809 39.0542 19.736 39.0542C38.1146 39.0542 39.1588 66.5722 62.132 65.1073C85.0007 63.5379 85.4184 34.8689 100.247 22.6271C113.195 12.0593 144 23.4641 144 71.6991Z"/></svg><span>Proof of Hyperliquid</span><small class=credit>Made by <a href="https://x.com/OG_Branxi" target="_blank" rel="noopener noreferrer">@OG_Branxi</a></small></header></div>
 
 <main>
 <div class=pool id=pool><canvas id=sea aria-hidden=true></canvas><div class=wrap id=stage>
@@ -173,7 +173,7 @@ body:has(dialog[open]){overflow:hidden}
  <div id=podium></div></div></div>
 <div class=totals><dl class=wrap id=stats></dl></div>
 
-<section class="wrap board"><div class=bar><div><h2>The marketing department</h2><p>01 Jan 2026 – __DAY__ UTC · __STATUS__</p></div>
+<section class="wrap board"><div class=bar><div><h2>The marketing department</h2><p>01 Jan 2026 – __DAY__ UTC · __STATUS__ <span id=stamp>· Updated __TIME__ UTC</span></p></div>
  <div class=sorts id=sorts role=group aria-label="Rank by"></div><input id=q type=search placeholder="Filter by name" aria-label="Filter authors"></div>
  <table><thead id=head></thead><tbody id=rows></tbody></table><button id=more hidden>Show 100 more</button></section>
 
@@ -377,7 +377,6 @@ async function card(a){
  g.font=serif(32);const rows=[''];for(const w of standout(a).split(' ')){const n=(rows.at(-1)+' '+w).trim();if(g.measureText(n).width>920)rows.push(w);else rows[rows.length-1]=n}
  rows.forEach((l,i)=>text(l,60,(rows.length>1?593:606)+i*36,serif(32),'#97fce4'))
  g.save();g.translate(1030,560);g.scale(110/144,110/144);g.translate(0,-18);g.fillStyle='#97FCE4';g.fill(new Path2D(mark));g.restore()
- text((/^https?:$/.test(location.protocol)?location.host+'. ':'')+'Independent fan project',60,659,sans(16),'#9cc0b7')
  return c
 }
 const link=a=>location.href.split(/[?#]/)[0]+'#@'+a.user
