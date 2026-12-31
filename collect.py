@@ -62,9 +62,59 @@ def step(s,rows,cursor):
 def flush(s):
     write(STATE,s)
     write(FILE,{k:v for k,v in s.items() if k!='cursor'})
+
+def cache_portraits(state):
+    from concurrent.futures import ThreadPoolExecutor
+    root=Path('public')
+    folder=root/'portraits'
+    folder.mkdir(exist_ok=True)
+    scores={}
+    for day in sorted(state['counts']):
+        for p in json.loads((root/(day+'.json')).read_text()):
+            a=scores.setdefault(p['uid'],dict(posts=0,views=0,likes=0))
+            a['user']=p['user'].lower()
+            a['posts']+=1
+            a['views']+=p['views'] or 0
+            a['likes']+=p['likes']
+    users=set()
+    for key in ('views','likes','posts'):
+        top=sorted(scores.values(),key=lambda a:(-a[key],-a['likes'],-a['posts'],a['user']))[:500]
+        users.update(a['user'] for a in top)
+    previous=json.loads((root/'portraits.json').read_text())
+    users.difference_update(previous)
+    names=sorted(n for n in users if re.fullmatch('[a-z0-9_]{1,15}',n))
+    urls={"starplatinum_":"https://pbs.twimg.com/profile_images/1966558508125429760/G9a846Vz_normal.jpg","artemis":"https://pbs.twimg.com/profile_images/2085437070009348096/Pzr_F5oJ_normal.jpg","binance":"https://pbs.twimg.com/profile_images/2135683399503286272/TRsiXZO-_normal.png","treenewsfeed":"https://pbs.twimg.com/profile_images/1765782465740673024/ngDalbvj_normal.jpg","jameswynnreal":"https://pbs.twimg.com/profile_images/2137120564670328832/bbgwiY-g_normal.png","amitisinvesting":"https://pbs.twimg.com/profile_images/1691241014659301377/yybT0mFC_normal.jpg","hyperswapx":"https://pbs.twimg.com/profile_images/2008202311873544192/nnkMb5Qy_normal.jpg","damidefi":"https://pbs.twimg.com/profile_images/1964533406399942657/6mf-WCsr_normal.jpg"}
+    for i in range(0,len(names),100):
+        for row in api('user/by-usernames',usernames=','.join(names[i:i+100]))['data']:
+            name=row['username'].lower()
+            url=row.get('avatar') or ''
+            if name in names and re.fullmatch(r'https://pbs\.twimg\.com/profile_images/[0-9]+/[\w.-]+',url):
+                urls[name]=url
+    def download(item):
+        name,url=item
+        for src in dict.fromkeys([url.replace('_normal.','_bigger.'),url]):
+            try:
+                with urllib.request.urlopen(src,timeout=6) as response:
+                    data=response.read(512001)
+                if len(data)>512000:continue
+                for magic,ext in [(b'\xff\xd8\xff','jpg'),(b'\x89PNG','png'),(b'GIF8','gif'),(b'RIFF','webp')]:
+                    if data.startswith(magic):
+                        path=folder/(name+'.'+ext)
+                        path.write_bytes(data)
+                        return str(path.relative_to(root))
+            except OSError:pass
+        return url
+    with ThreadPoolExecutor(10) as pool:
+        result=dict(zip(urls,pool.map(download,urls.items())))
+    write(root/'portraits.json',{**previous,**result})
+    print('Portraits: requested',len(names),'resolved',len(result),'local',sum(v.startswith('portraits/') for v in result))
+
 if __name__=='__main__':
     s=json.loads(STATE.read_text())
-    if s['status'] =='complete':sys.exit()
+    if s['status'] =='complete':
+        if os.getenv('GITHUB_EVENT_NAME')=='push' and len(json.loads(Path('public/portraits.json').read_text()))==191:
+            cache_portraits(s)
+        sys.exit()
     if not os.getenv('TWEETAPI_API_KEY'):sys.exit('Missing repository secret TWEETAPI_API_KEY')
     remaining=int(api('account/usage')['data']['availableUnits'])
     if remaining<1:
