@@ -56,7 +56,7 @@ def step(s,rows,cursor):
     s['page']=page if cursor else 0
     s['cursor']=cursor or ''
     if not cursor:
-        if day=='2026-12-29':s['status']='complete'
+        if day=='2026-12-30':s['status']='complete'
         else:s['day']=(date.fromisoformat(day)+timedelta(days=1)).isoformat()
     s['at']=int(time.time())
 def flush(s):
