@@ -330,7 +330,8 @@ function openRecap(a){
  '<svg class=lip viewBox="0 0 860 42" preserveAspectRatio=none aria-hidden=true><path fill=currentColor d="M0 0H860V14C780 40 700 38 610 22S430 0 330 18 120 44 0 20Z"/></svg>'+
  '<div class=body><div class=trio>'+[['posts',fmt(a.posts),a.posts===1?'post':'posts'],['likes',fmt(a.likes),'likes'],['avg',fmt(a.avg),'impressions per post']].map(([k,n,t])=>'<div><div class=fig>'+n+'</div><p>'+t+'</p><p>'+place(k,a)+'</p></div>').join('')+'</div>'+
  '<div class=say><div><p class=stand id=line>'+standout(a)+'</p><button class=again data-again>Another line</button></div>'+logo+'</div><div id=posts></div></div>'+
- '<div class=acts><button class=main data-share>Share on 𝕏</button><button data-save>Save image</button><button data-copy>Copy link</button></div>'
+ '<div class=acts><button class=main data-share>Share on 𝕏</button><button data-save>Save image</button><button data-copy>Copy link</button></div><p id=shareNote role=status style="text-align:center;padding:8px 14px;font-size:13px"></p>'
+ prepareShare(a)
  if(!$('modal').open)$('modal').showModal()
  $('modal').scrollTop=0;$('name').focus({preventScroll:true})
  try{history.replaceState(null,'','#@'+a.user)}catch{}
@@ -386,18 +387,55 @@ async function card(a){
  return c
 }
 const link=a=>location.href.split(/[?#]/)[0]+'#@'+a.user
+function shareText(a){
+ return 'My 2026 on Hyperliquid: '+(a.views==null?fmt(a.posts)+' posts':short(a.views)+' impressions, #'+fmt(rank.views.get(a))+' of '+fmt(authors.length)+' authors')+'.\n\nStill waiting for Season 3. Check your recap: '+link(a)
+}
+function prepareShare(a){
+ const b=$('detail').querySelector('[data-share]'),note=$('shareNote')
+ const ticket=b.ticket=Symbol();note.textContent=''
+ b.disabled=true;b.textContent='Preparing card…'
+ const text=shareText(a)
+ const url='https://x.com/intent/post?text='+encodeURIComponent(text)
+ const web=async file=>{
+  if(file){
+   let copied=false
+   const tab=window.open('about:blank','_blank')
+   if(tab)tab.opener=null
+   try{await navigator.clipboard.write([new ClipboardItem({'image/png':file})]);copied=true}catch{}
+   if(!copied){
+    const l=document.createElement('a');l.href=URL.createObjectURL(file);l.download=file.name;l.click();setTimeout(()=>URL.revokeObjectURL(l.href),60000)
+   }
+   note.textContent=copied?'Card copied. Paste it in X with Ctrl+V or ⌘V.':'Attach the downloaded PNG in X.'
+   if(tab&&!tab.closed)tab.location.replace(url)
+   else location.assign(url)
+  }else window.open(url,'_blank','noopener')
+ }
+ card(a).then(c=>new Promise((ok,no)=>c.toBlob(blob=>blob?ok(blob):no(),'image/png'))).then(blob=>{
+  if(!b.isConnected||ticket!==b.ticket)return
+  const file=new File([blob],'hyperliquid-2026-'+a.user+'.png',{type:'image/png'})
+  const data={files:[file],text}
+  const native=navigator.share&&navigator.canShare?.(data)
+  note.textContent=native?'Choose X to share your card and text. ':'Paste the copied card in X with Ctrl+V or ⌘V. If copying fails, attach the downloaded PNG.'
+  if(native){
+   const alt=document.createElement('button');alt.textContent='Use X web';alt.onclick=()=>web(file);note.append(alt)
+  }
+  b.onclick=async()=>{
+   if(native){
+    try{await navigator.share(data);return}catch(err){if(err.name==='AbortError')return}
+   }
+   await web(file)
+  }
+ }).catch(()=>{if(ticket!==b.ticket)return;note.textContent='Card unavailable. Share text only.';b.onclick=()=>web(null)})
+ .finally(()=>{if(ticket!==b.ticket)return;b.disabled=false;b.textContent='Share on 𝕏'})
+}
 $('modal').onclick=async e=>{
  if(e.target===$('modal'))return $('modal').close()
  const b=e.target.closest('button'),a=current
  if(!b)return
  if('close' in b.dataset)$('modal').close()
  if(b.dataset.go)openRecap(ranked[ranked.indexOf(a)+Number(b.dataset.go)])
- if('again' in b.dataset){a.line++;$('line').textContent=standout(a)}
+ if('again' in b.dataset){a.line++;$('line').textContent=standout(a);prepareShare(a)}
  if('retry' in b.dataset)loadPosts(a)
- if('share' in b.dataset){
-  const r=rank.views.get(a),text=a.user+' in 2026: '+(a.views==null?fmt(a.posts)+' posts':fmt(a.views)+' impressions')+' on posts about Hyperliquid'+(a.views==null?'':', #'+fmt(r)+' of '+fmt(authors.length)+' authors')+'.\n\n'+standout(a)
-  open('https://x.com/intent/post?text='+encodeURIComponent(text)+'&url='+encodeURIComponent(link(a)),'_blank','noopener')
- }
  if('save' in b.dataset){b.disabled=true;b.textContent='Saving…';try{const l=document.createElement('a');l.href=(await card(a)).toDataURL('image/png');l.download='hyperliquid-2026-'+a.user+'.png';l.click();b.textContent='Image saved'}catch{b.textContent='Could not save'}b.disabled=false;setTimeout(()=>b.textContent='Save image',1800)}
  if('copy' in b.dataset){try{await navigator.clipboard.writeText(link(a));b.textContent='Link copied'}catch{b.textContent='Could not copy'}setTimeout(()=>b.textContent='Copy link',1800)}
 }
