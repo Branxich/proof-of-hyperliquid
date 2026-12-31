@@ -413,18 +413,8 @@ function prepareShare(a){
  card(a).then(c=>new Promise((ok,no)=>c.toBlob(blob=>blob?ok(blob):no(),'image/png'))).then(blob=>{
   if(!b.isConnected||ticket!==b.ticket)return
   const file=new File([blob],'hyperliquid-2026-'+a.user+'.png',{type:'image/png'})
-  const data={files:[file],text}
-  const native=navigator.share&&navigator.canShare?.(data)
-  note.textContent=native?'Choose X to share your card and text. ':'Paste the copied card in X with Ctrl+V or ⌘V. If copying fails, attach the downloaded PNG.'
-  if(native){
-   const alt=document.createElement('button');alt.textContent='Use X web';alt.onclick=()=>web(file);note.append(alt)
-  }
-  b.onclick=async()=>{
-   if(native){
-    try{await navigator.share(data);return}catch(err){if(err.name==='AbortError')return}
-   }
-   await web(file)
-  }
+  note.textContent='Paste the copied card in X with Ctrl+V or ⌘V. If copying fails, attach the downloaded PNG.'
+  b.onclick=()=>web(file)
  }).catch(()=>{if(ticket!==b.ticket)return;note.textContent='Card unavailable. Share text only.';b.onclick=()=>web(null)})
  .finally(()=>{if(ticket!==b.ticket)return;b.disabled=false;b.textContent='Share on 𝕏'})
 }
